@@ -1,38 +1,70 @@
-# 🖼️➡️📐 Raster → Vector (PNG to SVG)
+<div align="center">
 
-> Conversor de imágenes raster (PNG/JPG) a vectores SVG, 100% en el navegador.
+<img src="docs/screenshots/01-title.png" width="640">
 
-## ✨ Características
+# 🖼️➡️📐 Raster → Vector
 
-- 🎨 Conversión **raster → vector** sin servidor: todo ocurre en tu navegador.
-- 🧩 Presets listos: Lineart B&N, Logo, Ilustración y más.
-- ⚙️ Motores de trazado: **potrace** e **imagetracer**.
-- 🧠 Preprocesado de calidad: filtro bilateral y cuantización de color en espacio Lab.
-- 🧵 Trazado en un **Web Worker**, con barra de progreso (UI siempre fluida).
-- 📋 Pega con `⌘V` o arrastra y suelta varias imágenes a la vez.
-- 🔍 Comparador antes/después del resultado.
+**Conversor de imágenes raster (PNG/JPG) a vectores SVG, 100 % en tu navegador.**
 
-## 🚀 Cómo ejecutar
+[![abrir ahora](https://img.shields.io/badge/▶_abrir_ahora-7c5cff?style=for-the-badge&labelColor=2a1f57)](https://gavilanbe.github.io/png-to-svg-app/)
 
-No necesita build ni dependencias. Sirve la carpeta con cualquier servidor estático:
+![JavaScript](https://img.shields.io/badge/JavaScript_vanilla-7c5cff?style=flat-square)
+![Web Workers](https://img.shields.io/badge/Web_Workers-2f4cc0?style=flat-square)
+![potrace + imagetracer](https://img.shields.io/badge/potrace_+_imagetracer-c0392b?style=flat-square)
+![Licencia MIT](https://img.shields.io/badge/licencia-MIT-3f9d77?style=flat-square)
+
+</div>
+
+---
+
+## Qué es esto
+
+Una herramienta web que convierte imágenes raster (PNG, JPG…) en gráficos vectoriales **SVG** sin servidor: todo el procesado ocurre en tu navegador, sin subir nada. Trae presets listos, un pipeline de calidad (cuantización perceptual y filtro bilateral) y un comparador para elegir el mejor resultado.
+
+## 🕹️ Cómo se usa
+
+1. **Carga una imagen**: arrástrala a la zona de drop, pégala con `⌘V` / `Ctrl+V`, o pulsa **elige archivos** (puedes soltar varias a la vez).
+2. **Elige un preset** o pulsa **Auto-detectar** para que analice la imagen:
+   - **Lineart B&N** (Potrace) · iconos y line art.
+   - **Logo** · pocos colores planos.
+   - **Ilustración** · multicolor balanceado.
+   - **Foto** · paleta amplia.
+3. Ajusta los **parámetros** avanzados si quieres (nº de colores, umbral B/N, despeckle, esquinas, suavizado…).
+4. Pulsa **Convertir** (o **Comparar 4 presets**) y revisa el resultado en el comparador antes/después con zoom.
+5. **Copia el SVG**, descárgalo o exporta un **ZIP** del lote.
+
+## 📸 Capturas
+
+| Cargar y elegir preset | Resultado vectorizado |
+|:---:|:---:|
+| <img src="docs/screenshots/02-play.png" width="420"> | <img src="docs/screenshots/03-action.png" width="420"> |
+
+## ▶️ Abrir
+
+- **Online:** [gavilanbe.github.io/png-to-svg-app](https://gavilanbe.github.io/png-to-svg-app/)
+- **En local** (no necesita build ni dependencias, solo un servidor estático):
 
 ```bash
-# opción 1
 python3 -m http.server 8000
-
-# opción 2
+# o bien
 npx serve .
 ```
 
 Luego abre `http://localhost:8000`.
 
-## 🛠️ Tecnología
+## 🛠️ Bajo el capó
 
-- 🟨 JavaScript (vanilla, sin framework)
-- 🧵 Web Workers
-- ✏️ potrace + imagetracer.js
-- 🎨 CSS moderno
+- **JavaScript vanilla**, sin framework.
+- Trazado en un **Web Worker** con barra de progreso, para mantener la UI siempre fluida.
+- Motores de vectorización: **potrace** (B&N + HD multi-capa) e **imagetracer.js**.
+- Preprocesado de calidad: filtro bilateral y **cuantización perceptual en espacio CIELAB**.
+- Optimización del SVG resultante con **SVGO** y detección de primitivas (círculos, rectángulos).
+- Librerías cargadas vía CDN (potrace, JSZip, SVGO) + CSS moderno.
 
-## 📦 Proyecto personal
+## 📦 Créditos
 
-Proyecto personal para trastear con vectorización de imágenes en el navegador. Sin garantías ni soporte. ¡Disfruta cacharreando! 🚀
+Publicado por [@gavilanbe](https://github.com/gavilanbe). Proyecto personal para trastear con vectorización de imágenes en el navegador. ¡Disfruta cacharreando! 🚀
+
+## 📄 Licencia
+
+[MIT](LICENSE)
