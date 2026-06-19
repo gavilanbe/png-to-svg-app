@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Raster → Vector · PNG to SVG</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237c5cff'/%3E%3Cpath d='M10 22V10h4l2 6 2-6h4v12h-3v-7l-2 5h-2l-2-5v7z' fill='white'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div class="brand-text">
+        <h1>Raster → Vector</h1>
+        <p>Conversor PNG a SVG · pipeline de calidad</p>
+      </div>
+    </div>
+    <nav class="topbar-actions">
+      <span class="kbd-hint">⌘V para pegar · Drop para añadir</span>
+      <button class="ghost-btn" id="resetBtn" hidden>Empezar de cero</button>
+    </nav>
+  </header>
+
+  <main id="app">
+    <!-- estado inicial: dropzone hero -->
+    <section class="hero" id="hero">
+      <div class="hero-card" id="heroDropzone">
+        <input type="file" id="fileInput" accept="image/*" multiple hidden />
+        <div class="hero-icon" aria-hidden="true">
+          <svg viewBox="0 0 80 80" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="14" y="14" width="52" height="52" rx="8" />
+            <path d="M14 50l14-14a4 4 0 0 1 6 0l8 8" />
+            <path d="M44 44l6-6a4 4 0 0 1 6 0l10 10" />
+            <circle cx="52" cy="28" r="4" />
+          </svg>
+        </div>
+        <h2>Suelta una imagen aquí</h2>
+        <p class="hero-sub">o <button type="button" class="link-inline" id="browseBtn">elige archivos</button> · puedes soltar varias a la vez</p>
+        <ul class="hero-features">
+          <li>4 motores: Lineart (Potrace) · Logo · Ilustración · Foto</li>
+          <li>Cuantización perceptual en CIELAB</li>
+          <li>Optimización SVGO post-trazado</li>
+          <li>100 % en tu navegador · cero subidas</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- estado trabajando -->
+    <section class="workspace" id="workspace" hidden>
+      <aside class="sidebar">
+        <section class="card card--source">
+          <header class="card-header">
+            <h3>Origen</h3>
+            <button class="ghost-btn ghost-btn--xs" id="addMoreBtn">+ Añadir</button>
+          </header>
+          <div class="file-list" id="fileList"></div>
+        </section>
+
+        <section class="card">
+          <header class="card-header">
+            <h3>Preset</h3>
+            <span class="badge" id="presetBadge">Logo</span>
+          </header>
+          <button class="auto-btn" id="autoBtn">
+            <span class="auto-icon" aria-hidden="true">✨</span>
+            <span class="auto-text">
+              <strong>Auto-detectar</strong>
+              <em id="autoHint">Analiza la imagen y elige el preset</em>
+            </span>
+          </button>
+          <div class="preset-grid">
+            <button class="preset" data-preset="lineart">
+              <span class="preset-title">Lineart B&amp;W</span>
+              <span class="preset-sub">Potrace · iconos</span>
+            </button>
+            <button class="preset" data-preset="logo">
+              <span class="preset-title">Logo</span>
+              <span class="preset-sub">pocos colores planos</span>
+            </button>
+            <button class="preset" data-preset="ilustracion">
+              <span class="preset-title">Ilustración</span>
+              <span class="preset-sub">multicolor balanceado</span>
+            </button>
+            <button class="preset" data-preset="foto">
+              <span class="preset-title">Foto</span>
+              <span class="preset-sub">paleta amplia</span>
+            </button>
+          </div>
+        </section>
+
+        <details class="card" id="advanced">
+          <summary class="card-header">
+            <h3>Parámetros</h3>
+            <span class="chevron" aria-hidden="true">›</span>
+          </summary>
+          <div class="advanced-body">
+            <!-- color params -->
+            <div class="param-group" data-show-when="color">
+              <label class="slider">
+                <span class="slider-label">Nº de colores <em id="numColorsVal">16</em></span>
+                <input type="range" id="numColors" min="2" max="64" step="1" value="16" />
+              </label>
+              <label class="slider" data-show-when="rapid">
+                <span class="slider-label">Suavizado de línea <em id="ltresVal">1.0</em></span>
+                <input type="range" id="ltres" min="0.1" max="5" step="0.1" value="1.0" />
+              </label>
+              <label class="slider" data-show-when="rapid">
+                <span class="slider-label">Suavizado de curva <em id="qtresVal">1.0</em></span>
+                <input type="range" id="qtres" min="0.1" max="5" step="0.1" value="1.0" />
+              </label>
+              <label class="slider">
+                <span class="slider-label">Eliminar paths &lt; <em id="pathomitVal">8</em>px</span>
+                <input type="range" id="pathomit" min="0" max="50" step="1" value="8" />
+              </label>
+            </div>
+            <!-- potrace params (lineart + HD) -->
+            <div class="param-group" data-show-when="potrace">
+              <label class="slider" data-show-when="lineart">
+                <span class="slider-label">Umbral B/N <em id="thresholdVal">128</em></span>
+                <input type="range" id="threshold" min="0" max="255" step="1" value="128" />
+              </label>
+              <label class="slider">
+                <span class="slider-label">Despeckle: quitar &lt; <em id="turdsizeVal">1</em>px <span class="hint">(bajo = más detalle)</span></span>
+                <input type="range" id="turdsize" min="0" max="20" step="1" value="1" />
+              </label>
+              <label class="slider">
+                <span class="slider-label">Esquinas (alphamax) <em id="alphamaxVal">1.0</em></span>
+                <input type="range" id="alphamax" min="0" max="1.334" step="0.05" value="1.0" />
+              </label>
+              <label class="slider">
+                <span class="slider-label">Tolerancia curva <em id="opttoleranceVal">0.2</em> <span class="hint">(bajo = más fiel)</span></span>
+                <input type="range" id="opttolerance" min="0" max="1" step="0.05" value="0.2" />
+              </label>
+              <label class="toggle" data-show-when="lineart">
+                <input type="checkbox" id="invertBW" />
+                <span>Invertir blanco / negro</span>
+              </label>
+            </div>
+            <!-- shared -->
+            <div class="param-group">
+              <label class="toggle">
+                <input type="checkbox" id="autoOnLoad" checked />
+                <span><strong>Auto-detectar al cargar imagen</strong></span>
+              </label>
+              <label class="toggle" data-show-when="color">
+                <input type="checkbox" id="hdMode" checked />
+                <span><strong>Motor HD</strong> (Multi-Layer Potrace, más lento, mejor calidad)</span>
+              </label>
+              <label class="toggle">
+                <input type="checkbox" id="bilateral" />
+                <span>Preprocesado: filtro bilateral (suaviza ruido)</span>
+              </label>
+              <label class="toggle">
+                <input type="checkbox" id="svgo" checked />
+                <span>Optimizar con SVGO (recomendado)</span>
+              </label>
+              <label class="toggle">
+                <input type="checkbox" id="primitives" checked />
+                <span>Detectar primitivas (círculos, rects)</span>
+              </label>
+            </div>
+          </div>
+        </details>
+
+        <section class="card card--actions">
+          <button class="cta" id="convertBtn">
+            <span class="cta-label">Convertir</span>
+            <span class="cta-spinner" aria-hidden="true"></span>
+          </button>
+          <button class="ghost-btn" id="compareBtn">Comparar 4 presets</button>
+          <button class="ghost-btn" id="cancelBtn" hidden>Cancelar</button>
+        </section>
+      </aside>
+
+      <section class="main">
+        <header class="main-header">
+          <div class="tabs" role="tablist">
+            <button class="tab is-active" data-view="detail" role="tab">Detalle</button>
+            <button class="tab" data-view="compare" role="tab">Comparador</button>
+          </div>
+          <div class="main-actions">
+            <div class="progress" id="progress" hidden>
+              <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+              <span class="progress-msg" id="progressMsg">…</span>
+            </div>
+            <button class="ghost-btn ghost-btn--xs" id="zoomOut" title="Zoom −">−</button>
+            <span class="zoom-label" id="zoomLabel">100%</span>
+            <button class="ghost-btn ghost-btn--xs" id="zoomIn" title="Zoom +">+</button>
+            <button class="ghost-btn ghost-btn--xs" id="zoomReset" title="Restablecer">⟲</button>
+          </div>
+        </header>
+
+        <!-- DETALLE -->
+        <div class="view view--detail is-active" id="viewDetail">
+          <div class="split">
+            <div class="pane">
+              <div class="pane-label">Original</div>
+              <div class="pane-canvas" id="paneOriginal">
+                <p class="muted">Carga una imagen para empezar.</p>
+              </div>
+            </div>
+            <div class="split-divider" aria-hidden="true"></div>
+            <div class="pane">
+              <div class="pane-label">SVG</div>
+              <div class="pane-canvas" id="paneSvg">
+                <p class="muted">Pulsa <strong>Convertir</strong>.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- COMPARADOR -->
+        <div class="view view--compare" id="viewCompare">
+          <div class="compare-grid" id="compareGrid">
+            <article class="compare-cell" data-preset="lineart">
+              <header class="cell-header">
+                <span class="cell-title">Lineart B&amp;W</span>
+                <span class="cell-engine">Potrace</span>
+              </header>
+              <div class="cell-canvas"></div>
+              <footer class="cell-footer">
+                <span class="cell-stat">—</span>
+                <button class="ghost-btn ghost-btn--xs" data-action="use">Usar</button>
+              </footer>
+            </article>
+            <article class="compare-cell" data-preset="logo">
+              <header class="cell-header">
+                <span class="cell-title">Logo</span>
+                <span class="cell-engine">ImageTracer · LAB</span>
+              </header>
+              <div class="cell-canvas"></div>
+              <footer class="cell-footer">
+                <span class="cell-stat">—</span>
+                <button class="ghost-btn ghost-btn--xs" data-action="use">Usar</button>
+              </footer>
+            </article>
+            <article class="compare-cell" data-preset="ilustracion">
+              <header class="cell-header">
+                <span class="cell-title">Ilustración</span>
+                <span class="cell-engine">ImageTracer · LAB</span>
+              </header>
+              <div class="cell-canvas"></div>
+              <footer class="cell-footer">
+                <span class="cell-stat">—</span>
+                <button class="ghost-btn ghost-btn--xs" data-action="use">Usar</button>
+              </footer>
+            </article>
+            <article class="compare-cell" data-preset="foto">
+              <header class="cell-header">
+                <span class="cell-title">Foto</span>
+                <span class="cell-engine">ImageTracer · LAB</span>
+              </header>
+              <div class="cell-canvas"></div>
+              <footer class="cell-footer">
+                <span class="cell-stat">—</span>
+                <button class="ghost-btn ghost-btn--xs" data-action="use">Usar</button>
+              </footer>
+            </article>
+          </div>
+        </div>
+
+        <footer class="main-footer">
+          <div class="stat">
+            <span class="stat-label">Dimensiones</span>
+            <span class="stat-value" id="statDims">—</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Original</span>
+            <span class="stat-value" id="statOriginal">—</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">SVG</span>
+            <span class="stat-value" id="statSvg">—</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Δ</span>
+            <span class="stat-value" id="statDelta">—</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Paths</span>
+            <span class="stat-value" id="statPaths">—</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Tiempo</span>
+            <span class="stat-value" id="statTime">—</span>
+          </div>
+          <div class="footer-actions">
+            <button class="ghost-btn" id="copyBtn" disabled>Copiar SVG</button>
+            <button class="ghost-btn" id="zipBtn" disabled>Descargar ZIP</button>
+            <button class="primary-btn" id="downloadBtn" disabled>Descargar SVG</button>
+          </div>
+        </footer>
+      </section>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Drop overlay global -->
+  <div class="drop-overlay" id="dropOverlay" aria-hidden="true">
+    <div class="drop-overlay-inner">
+      <div class="drop-overlay-icon">⬇</div>
+      <p>Suelta las imágenes aquí</p>
+    </div>
+  </div>
+
+  <!-- libs en main thread: potrace (B&W + HD), JSZip (batch), SVGO (ESM) -->
+  <script src="color-utils.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/kilobtye/potrace@master/potrace.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script type="module">
+    import { optimize } from "https://cdn.jsdelivr.net/npm/svgo@3.3.2/dist/svgo.browser.js";
+    window.__svgoOptimize = optimize;
+    window.dispatchEvent(new CustomEvent("svgo-ready"));
+  </script>
+  <script src="app.js" defer></script>
+</body>
+</html>
